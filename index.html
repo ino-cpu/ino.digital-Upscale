@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Ino.digital — AI Upscale Engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(ellipse at 20% 30%, #0a0c1a, #020308);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* cyber efek grid */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(rgba(0, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* glitch effect */
+    @keyframes glitch {
+      0% { text-shadow: -2px 0 #0ff, 2px 0 #f0f; }
+      50% { text-shadow: 2px 0 #0ff, -2px 0 #f0f; }
+      100% { text-shadow: -2px 0 #0ff, 2px 0 #f0f; }
+    }
+
+    .glass-panel {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+      width: 100%;
+      background: rgba(6, 10, 22, 0.65);
+      backdrop-filter: blur(14px);
+      border-radius: 2.5rem;
+      border: 1px solid rgba(0, 255, 255, 0.25);
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 255, 255, 0.1), inset 0 0 0 0.5px rgba(0, 255, 255, 0.2);
+      padding: 2rem 2rem 2rem;
+      transition: all 0.3s ease;
+    }
+
+    .title-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      border-bottom: 2px solid rgba(0, 255, 255, 0.4);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1.8rem;
+    }
+    .title-section h1 {
+      font-size: 2.3rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #FFFFFF, #0ff, #a0f);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 8px rgba(0, 255, 255, 0.5));
+      animation: glitch 3s infinite;
+    }
+    .badge-group {
+      display: flex;
+      gap: 10px;
+    }
+    .badge {
+      background: rgba(0, 255, 255, 0.1);
+      backdrop-filter: blur(4px);
+      padding: 0.25rem 1rem;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #0ff;
+      border: 0.5px solid #0ff;
+      letter-spacing: 0.5px;
+    }
+
+    .dropzone {
+      background: rgba(0, 20, 40, 0.5);
+      border: 2px dashed rgba(0, 255, 255, 0.6);
+      border-radius: 2rem;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      margin: 0.8rem 0 1rem;
+    }
+    .dropzone:hover {
+      border-color: #0ff;
+      background: rgba(0, 255, 255, 0.1);
+      transform: scale(1.01);
+    }
+    .dropzone.active {
+      border-color: #f0f;
+    }
+    .drop-icon {
+      font-size: 3.2rem;
+      filter: drop-shadow(0 0 5px #0ff);
+      margin-bottom: 0.5rem;
+    }
+    .drop-text {
+      font-weight: 600;
+      font-size: 1.1rem;
+      background: linear-gradient(135deg, #fff, #0ff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .file-hint {
+      font-size: 0.7rem;
+      color: #8e9eff;
+      margin-top: 0.3rem;
+    }
+    #fileInput { display: none; }
+
+    .preview-block {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1rem 0 1.5rem;
+      background: rgba(2, 6, 18, 0.7);
+      border-radius: 1.8rem;
+      padding: 1rem;
+      border: 1px solid rgba(0, 255, 255, 0.3);
+    }
+    .preview-image {
+      flex: 1;
+      min-width: 110px;
+      text-align: center;
+    }
+    .preview-image img {
+      max-width: 100%;
+      max-height: 140px;
+      border-radius: 1.2rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6), 0 0 0 1px rgba(0, 255, 255, 0.4);
+    }
+    .file-info {
+      flex: 2;
+      font-size: 0.8rem;
+      color: #c2d6ff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+    .scale-selector {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      background: rgba(0, 20, 40, 0.6);
+      padding: 0.5rem 1.2rem;
+      border-radius: 3rem;
+      width: fit-content;
+      border: 0.5px solid #0ff;
+    }
+    .scale-selector label {
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: #0ff;
+    }
+    select {
+      background: #030c1a;
+      border: 1px solid #0ff;
+      border-radius: 2rem;
+      padding: 0.4rem 1rem;
+      color: #0ff;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .action-btn {
+      background: linear-gradient(95deg, #0a1a2f, #001020);
+      border: 1px solid #0ff;
+      width: 100%;
+      padding: 1rem;
+      border-radius: 3rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      cursor: pointer;
+      transition: 0.2s;
+      margin: 0.5rem 0 1.2rem;
+      box-shadow: 0 0 12px rgba(0, 255, 255, 0.2);
+    }
+    .action-btn:hover:not(:disabled) {
+      background: linear-gradient(95deg, #0f2a48, #021a30);
+      border-color: #f0f;
+      transform: scale(0.98);
+    }
+    .action-btn:disabled {
+      opacity: 0.5;
+    }
+
+    .result-card {
+      background: rgba(0, 8, 20, 0.85);
+      border-radius: 2rem;
+      border: 1px solid #0ff;
+      backdrop-filter: blur(8px);
+      padding: 1.2rem;
+      margin-top: 1rem;
+      box-shadow: 0 10px 30px rgba(0, 255, 255, 0.15);
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.8rem;
+    }
+    .result-header span {
+      font-weight: 700;
+      font-size: 0.75rem;
+      background: rgba(0, 255, 255, 0.2);
+      padding: 0.3rem 1.2rem;
+      border-radius: 30px;
+      color: #0ff;
+      border: 0.5px solid #0ff;
+    }
+    .upscaled-image {
+      text-align: center;
+      margin: 10px 0;
+    }
+    .upscaled-image img {
+      max-width: 100%;
+      max-height: 380px;
+      border-radius: 1.5rem;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.7), 0 0 0 2px rgba(0, 255, 255, 0.3);
+    }
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 15px 0 5px;
+    }
+    .btn-group button {
+      background: rgba(0, 20, 40, 0.9);
+      border: 1px solid #0ff;
+      padding: 8px 24px;
+      border-radius: 40px;
+      color: #0ff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-group button:hover {
+      background: #0ff20f;
+      color: #010101;
+      box-shadow: 0 0 15px #0ff;
+    }
+    .status-message {
+      font-size: 0.8rem;
+      margin: 0.7rem 0;
+      padding: 0.4rem;
+      color: #bbf0ff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-radius: 2rem;
+      background: rgba(0,0,0,0.3);
+    }
+    .error-text {
+      color: #ff7f7f;
+    }
+    .loader {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #0ff;
+      border-top: 2px solid #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #6b80b0;
+      margin-top: 1.8rem;
+      border-top: 1px dashed #2b3b66;
+      padding-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="glass-panel">
+  <div class="title-section">
+    <h1>✦INO.DIGITAL✦</h1>
+    <div class="badge-group">
+      <div class="badge">AI QUANTUM UPSCALE</div>
+      <div class="badge">2X  4X</div>
+    </div>
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <div class="drop-icon">⚡🖼️⚡</div>
+    <div class="drop-text">UPLOAD AREA — DROP / CLICK</div>
+    <div class="file-hint">JPG · PNG · WEBP | Max 16 MB | AI Super Resolution</div>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/jpg">
+  </div>
+
+  <div id="previewBlock" class="preview-block" style="display: none;">
+    <div class="preview-image">
+      <img id="previewImg" alt="preview">
+    </div>
+    <div class="file-info">
+      <div id="fileNameText" style="font-weight: 600; color:#ccf;"></div>
+      <div class="scale-selector">
+        <label>🔮 SCALE FACTOR</label>
+        <select id="scaleSelect">
+          <option value="2">2X (ENHANCED)</option>
+          <option value="4" selected>4X (CRYSTAL HD)</option>
+        </select>
+      </div>
+      <div style="font-size: 0.7rem; color:#6f9eff;">✨ neural upscale · hasil langsung tampil</div>
+    </div>
+  </div>
+
+  <button class="action-btn" id="actionBtn">
+    <span>🚀</span> PROCESS & UPSCALE
+  </button>
+
+  <div id="statusArea" class="status-message"></div>
+
+  <div id="resultCard" class="result-card" style="display: none;">
+    <div class="result-header">
+      <span>◈ HYPERSCALED OUTPUT ◈</span>
+    </div>
+    <div class="upscaled-image">
+      <img id="upscaledImg" alt="AI upscaled result">
+    </div>
+    <div class="btn-group">
+      <button id="downloadBtn">💾 SIMPAN KE GALERI / DEVICE</button>
+      <button id="copyLinkBtn">🔗 COPY LINK</button>
+    </div>
+    <div style="font-size:0.7rem; text-align:center; margin-top: 10px; color:#7f92cf;">
+      ✦ klik simpan → file akan tersimpan di folder Downloads / Galeri ✦
+    </div>
+  </div>
+
+  <div class="footer">
+    INO.DIGITAL · NEXT-GEN IMAGE ENHANCEMENT · download langsung ke perangkat
+  </div>
+</div>
+
+<script>
+  (function() {
+    // API endpoints (internal)
+    const UPLOAD_API = 'https://api-nanzz.my.id/docs/api/uploader/uguu.php';
+    const HD_API_BASE = 'https://api.azbry.com/api/tools/hdimage';
+    
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const previewBlock = document.getElementById('previewBlock');
+    const previewImg = document.getElementById('previewImg');
+    const fileNameText = document.getElementById('fileNameText');
+    const scaleSelect = document.getElementById('scaleSelect');
+    const actionBtn = document.getElementById('actionBtn');
+    const statusArea = document.getElementById('statusArea');
+    const resultCard = document.getElementById('resultCard');
+    const upscaledImg = document.getElementById('upscaledImg');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    
+    let currentFile = null;
+    let currentHdResultUrl = null;
+    
+    function setStatus(message, isError = false, isLoading = false) {
+      if (isLoading) {
+        statusArea.innerHTML = `<div class="loader"></div><span>${message}</span>`;
+        statusArea.style.color = '#bdf';
+      } else {
+        statusArea.innerHTML = isError ? `⚠️ ${message}` : `✨ ${message}`;
+        statusArea.style.color = isError ? '#ffa098' : '#adf0ff';
+        if (isError) statusArea.classList.add('error-text');
+        else statusArea.classList.remove('error-text');
+      }
+    }
+    
+    function hideResult() {
+      resultCard.style.display = 'none';
+      upscaledImg.src = '';
+      currentHdResultUrl = null;
+    }
+    
+    function updatePreview(file) {
+      if (!file) {
+        previewBlock.style.display = 'none';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        previewBlock.style.display = 'flex';
+        const sizeLabel = (file.size / 1024).toFixed(1) + ' KB';
+        fileNameText.innerText = `${file.name}  •  ${sizeLabel}`;
+      };
+      reader.readAsDataURL(file);
+    }
+    
+    async function uploadToService(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      try {
+        const response = await fetch(UPLOAD_API, {
+          method: 'POST',
+          body: formData,
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        const raw = await response.text();
+        let json;
+        try { json = JSON.parse(raw); } catch(e) { throw new Error('Upload service error'); }
+        if (json && (json.status === true || json.code === 200) && json.url) {
+          return json.url;
+        } else {
+          throw new Error(json?.message || 'Upload failed');
+        }
+      } catch (err) {
+        clearTimeout(timeoutId);
+        throw new Error(err.message || 'Gagal mengirim gambar');
+      }
+    }
+    
+    async function upscaleImage(imageUrl, scale) {
+      const url = new URL(HD_API_BASE);
+      url.searchParams.append('url', imageUrl);
+      url.searchParams.append('scale', scale);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 70000);
+      try {
+        const response = await fetch(url.toString(), {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        if (!response.ok) throw new Error(`HTTP ${response.status} — Upscale error`);
+        const data = await response.json();
+        if (data && (data.status === true || data.code === 200)) {
+          if (data.result && data.result.url) return data.result.url;
+          if (data.url) return data.url;
+        }
+        const possible = data?.output_url || data?.hd_image || data?.upscaled_url;
+        if (possible) return possible;
+        throw new Error(data?.message || 'Tidak dapat mengambil hasil upscale');
+      } catch (err) {
+        clearTimeout(timeoutId);
+        throw new Error(err.message || 'Kegagalan pada AI enhancement');
+      }
+    }
+    
+    // Fungsi download: mengambil blob dari URL lalu memicu save as (langsung tersimpan di perangkat)
+    async function downloadImageToDevice(imageUrl, suggestedName = 'ino_upscaled.jpg') {
+      try {
+        setStatus('⏳ Mengunduh gambar... (menyimpan ke perangkat)', false, true);
+        const response = await fetch(imageUrl);
+        if (!response.ok) throw new Error('Gagal mengambil gambar');
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        // ekstensi dari content-type
+        let ext = '.jpg';
+        if (blob.type === 'image/png') ext = '.png';
+        else if (blob.type === 'image/webp') ext = '.webp';
+        const finalName = suggestedName.includes('.') ? suggestedName : `ino_upscaled_${Date.now()}${ext}`;
+        link.download = finalName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+        setStatus('✅ Gambar berhasil disimpan! Cek folder Downloads / Galeri.', false);
+      } catch (err) {
+        console.error(err);
+        setStatus('❌ Gagal menyimpan gambar. Coba buka link lalu simpan manual.', true);
+        // fallback: buka di tab baru
+        window.open(imageUrl, '_blank');
+      }
+    }
+    
+    async function handleProcess() {
+      if (!currentFile) {
+        setStatus('⚠️ Tidak ada gambar. Pilih atau tarik file terlebih dahulu.', true);
+        return;
+      }
+      hideResult();
+      actionBtn.disabled = true;
+      const selectedScale = scaleSelect.value;
+      setStatus(`📡 Mengunggah & memproses "${currentFile.name}" ... (AI working)`, false, true);
+      try {
+        const uploadedUrl = await uploadToService(currentFile);
+        setStatus(`✅ Upload complete. Meningkatkan resolusi ${selectedScale}x (AI neural) ⏳`, false, true);
+        const hdUrl = await upscaleImage(uploadedUrl, selectedScale);
+        currentHdResultUrl = hdUrl;
+        upscaledImg.src = hdUrl;
+        resultCard.style.display = 'block';
+        setStatus(`🎉 UPSCALE SUCCESS! Klik "SIMPAN KE GALERI" untuk menyimpan ke device.`, false);
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        console.error(err);
+        setStatus(`❌ ${err.message}`, true);
+        hideResult();
+      } finally {
+        actionBtn.disabled = false;
+      }
+    }
+    
+    // Event Listeners
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        currentFile = e.target.files[0];
+        updatePreview(currentFile);
+        hideResult();
+        setStatus(`📁 "${currentFile.name}" siap di-upscale ke kualitas premium`, false);
+      } else {
+        currentFile = null;
+        previewBlock.style.display = 'none';
+        hideResult();
+      }
+    });
+    
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('active'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('active'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('active');
+      const files = e.dataTransfer.files;
+      if (files && files.length > 0) {
+        currentFile = files[0];
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(currentFile);
+        fileInput.files = dataTransfer.files;
+        updatePreview(currentFile);
+        hideResult();
+        setStatus(`✨ Gambar siap: ${currentFile.name}`, false);
+      }
+    });
+    
+    actionBtn.addEventListener('click', handleProcess);
+    
+    // Tombol download menggunakan fetch blob agar tersimpan langsung ke perangkat
+    downloadBtn.addEventListener('click', async () => {
+      if (!currentHdResultUrl) {
+        setStatus('Tidak ada hasil upscale, proses ulang gambar.', true);
+        return;
+      }
+      // Tentukan nama file berdasarkan timestamp atau nama asli
+      let baseName = 'ino_ai_upscaled';
+      if (currentFile && currentFile.name) {
+        const originalName = currentFile.name.split('.')[0];
+        baseName = `${originalName}_HD`;
+      }
+      await downloadImageToDevice(currentHdResultUrl, `${baseName}.jpg`);
+    });
+    
+    copyLinkBtn.addEventListener('click', async () => {
+      if (!currentHdResultUrl) {
+        setStatus('Belum ada link gambar', true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(currentHdResultUrl);
+        const original = copyLinkBtn.innerText;
+        copyLinkBtn.innerText = '✅ TERSALIN!';
+        setTimeout(() => { copyLinkBtn.innerText = original; }, 1800);
+        setStatus('🔗 Link hasil upscale disalin ke clipboard', false);
+      } catch(e) {
+        setStatus('Gagal menyalin, salin manual', true);
+      }
+    });
+    
+    setStatus('⚡ Selamat datang di Ino.digital · upload gambar, upscale AI, dan simpan langsung ke galeri', false);
+  })();
+</script>
+</body>
+</html>
